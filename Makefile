@@ -1,4 +1,5 @@
 # make        build everything
+# make run    run the exchange and a trader together
 # make test   run every test
 # make tsan   run the two-thread test under ThreadSanitizer
 # make asan   run the engine tests with memory and undefined behaviour checks
@@ -13,12 +14,17 @@ RUNS     ?= 10
 
 HEADERS := $(wildcard include/*.hpp experiments/*.hpp tests/*.hpp)
 TESTS   := $(patsubst tests/%.cpp,build/%,$(wildcard tests/*_test.cpp))
+PROGRAMS := $(patsubst src/%.cpp,build/%,$(wildcard src/*.cpp))
 BENCHES := $(patsubst bench/%.cpp,build/%,$(wildcard bench/*_bench.cpp))
 
-.PHONY: all test tsan asan broken bench clean
-all: $(TESTS) $(BENCHES)
+.PHONY: all run test tsan asan broken bench clean
+all: $(PROGRAMS) $(TESTS) $(BENCHES)
 
 build/%: tests/%.cpp $(HEADERS) Makefile
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+build/%: src/%.cpp $(HEADERS) Makefile
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) $< -o $@
 
@@ -34,8 +40,12 @@ build/asan/%: tests/%.cpp $(HEADERS) Makefile
 	@mkdir -p build/asan
 	$(CXX) $(CXXFLAGS) $(ASAN) $< -o $@
 
-# ipc_test starts these two programs.
+# These tests start other programs.
+build/exchange_test: build/exchange build/trader
 build/ipc_test: build/ipc_sender build/ipc_receiver
+
+run: build/exchange build/trader
+	build/exchange mini-exchange & build/trader mini-exchange 2000000; result=$$?; wait; exit $$result
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; $$t || exit 1; done

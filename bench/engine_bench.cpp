@@ -14,7 +14,7 @@
 
 #include "fast_engine.hpp"
 #include "simple_engine.hpp"
-#include "tests/order_flow.hpp"
+#include "order_flow.hpp"
 
 template <typename Engine>
 std::uint64_t measure(const std::string& name, const std::vector<Event>& events) {

@@ -26,3 +26,4 @@ jobs:
       - run: make broken
       # Shared machines, so read these times as rough.
       - run: scripts/bench.sh build/engine_bench 10
+      - run: scripts/bench.sh build/exchange_bench 10

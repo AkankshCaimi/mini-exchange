@@ -8,7 +8,7 @@
 #include "fast_engine.hpp"
 #include "simple_engine.hpp"
 #include "tests/check.hpp"
-#include "tests/order_flow.hpp"
+#include "order_flow.hpp"
 
 // Count every request for memory in this program.
 long allocations = 0;

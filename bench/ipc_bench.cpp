@@ -95,16 +95,15 @@ void wait_for_child() {
 }
 
 int main() try {
-    using SharedMemoryChannel = Connection<Message, 1024>;
     const std::string name = "mx-bench-" + std::to_string(getpid());
 
     if (fork() == 0) {
-        auto channel = SharedMemoryChannel::join(name);
+        Connection<Role::joiner, Message, Message, 1024> channel(name);
         echo(channel);
         _exit(EXIT_SUCCESS);
     }
     {
-        auto channel = SharedMemoryChannel::create(name);
+        Connection<Role::creator, Message, Message, 1024> channel(name);
         measure("shared-memory", channel);
     }
     wait_for_child();

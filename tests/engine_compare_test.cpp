@@ -10,7 +10,7 @@
 #include "fast_engine.hpp"
 #include "simple_engine.hpp"
 #include "tests/check.hpp"
-#include "tests/order_flow.hpp"
+#include "order_flow.hpp"
 
 // Returns true if the engines agree throughout.
 bool agree(std::uint64_t seed, std::size_t count) {
