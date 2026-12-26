@@ -9,7 +9,7 @@
 #include <thread>
 
 #include "connection.hpp"
-#include "tests/ipc_exit_codes.hpp"
+#include "exit_codes.hpp"
 #include "tests/message.hpp"
 
 int main(int argc, char** argv) try {
@@ -19,7 +19,7 @@ int main(int argc, char** argv) try {
     }
     const std::uint64_t count = std::strtoull(argv[2], nullptr, 10);
     const int pause = argc > 3 ? std::atoi(argv[3]) : 0;
-    auto connection = Connection<Message, 1024>::create(argv[1]);
+    Connection<Role::creator, Message, Message, 1024> connection(argv[1]);
     std::this_thread::sleep_for(std::chrono::milliseconds(pause));
 
     Message message{};
@@ -30,7 +30,7 @@ int main(int argc, char** argv) try {
         }
         if (!is_whole(message) || message.words[0] != i) {
             std::printf("  receiver: message %" PRIu64 " was damaged or out of order\n", i);
-            return kDamagedMessage;
+            return kWrongAnswer;
         }
     }
     std::printf("  receiver: %" PRIu64 " messages, all whole and in order\n", count);

@@ -23,7 +23,7 @@ while [ "$i" -lt "$runs" ]; do
     i=$((i + 1))
 done
 
-printf '%-14s %10s %10s %10s  %s\n' name median min max unit
+printf '%-22s %10s %10s %10s  %s\n' name median min max unit
 # The program prints one line per result: name, value, unit.
 for name in $(awk '!seen[$1]++ { print $1 }' "$results"); do
     unit=$(awk -v name="$name" '$1 == name { print $3; exit }' "$results")
@@ -32,6 +32,6 @@ for name in $(awk '!seen[$1]++ { print $1 }' "$results"); do
         END {
             middle = int((NR + 1) / 2)
             median = NR % 2 ? value[middle] : (value[middle] + value[middle + 1]) / 2
-            printf "%-14s %10.2f %10.2f %10.2f  %s\n", name, median, value[1], value[NR], unit
+            printf "%-22s %10.2f %10.2f %10.2f  %s\n", name, median, value[1], value[NR], unit
         }'
 done

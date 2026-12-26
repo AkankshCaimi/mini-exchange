@@ -7,7 +7,7 @@
 #include <exception>
 
 #include "connection.hpp"
-#include "tests/ipc_exit_codes.hpp"
+#include "exit_codes.hpp"
 #include "tests/message.hpp"
 
 int main(int argc, char** argv) try {
@@ -16,7 +16,7 @@ int main(int argc, char** argv) try {
         return kBadUsageOrSystemError;
     }
     const std::uint64_t count = std::strtoull(argv[2], nullptr, 10);
-    auto connection = Connection<Message, 1024>::join(argv[1]);
+    Connection<Role::joiner, Message, Message, 1024> connection(argv[1]);
     for (std::uint64_t i = 0; i < count; ++i) {
         if (!connection.send(make<Message>(i))) {
             std::printf("  sender: the receiver died after I sent %" PRIu64 " messages\n", i);
