@@ -9,11 +9,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          c++ --version | head -1; sysctl -n machdep.cpu.brand_string
-          for o in O0 O1 O2; do
-            c++ -std=c++20 -$o -g -Iinclude -I. -fsanitize=thread tests/broken_queue.cpp -o b_$o
-            c++ -std=c++20 -$o -Iinclude -I. -fsanitize=thread tests/broken_queue.cpp -S -emit-llvm -o b_$o.ll
-            echo "== $o instrumented calls"; grep -oE 'call [^@]*@__tsan_[a-z_0-9]+' b_$o.ll | sed 's/.*@//' | sort | uniq -c
-            echo "== $o wide accesses"; grep -E '(load|store) (<|\[)' b_$o.ll | sort | uniq -c | sort -rn | head -12
-            for i in 1 2 3 4 5; do ./b_$o 1000000 > out 2>&1; echo "$o run $i exit $? tsan-warnings $(grep -c 'WARNING: Thr' out) $(grep messages: out)"; done
-          done
+          set +e
+          try() { for i in 1 2 3 4 5; do "$2" 1000000 > out 2>&1; echo "$1 run $i exit $? tsan-warnings $(grep -c 'WARNING: Thr' out) $(grep messages: out)"; done; }
+          c++ -std=c++20 -O2 -g -Iinclude -I. -fsanitize=thread tests/broken_queue.cpp -o plain
+          try "O2 default options" ./plain
+          TSAN_OPTIONS=ignore_noninstrumented_modules=0 try "O2 ignore_noninstrumented_modules=0" ./plain
+          TSAN_OPTIONS=history_size=7 try "O2 history_size=7" ./plain
+          # Copy word by word, so no memcpy is involved.
+          sed -e 's/slots_\[tail & (Capacity - 1)\] = item;/for (int w = 0; w < 8; ++w) slots_[tail \& (Capacity - 1)].words[w] = item.words[w];/' \
+              -e 's/item = slots_\[head & (Capacity - 1)\];/for (int w = 0; w < 8; ++w) item.words[w] = slots_[head \& (Capacity - 1)].words[w];/' \
+              -i '' experiments/basic_queue.hpp
+          git diff --stat
+          c++ -std=c++20 -O1 -fno-builtin -g -Iinclude -I. -fsanitize=thread tests/broken_queue.cpp -o words
+          try "O1 word by word" ./words
+          grep -A14 -m1 'WARNING: Thr' out
+          exit 0
