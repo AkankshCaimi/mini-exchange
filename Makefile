@@ -28,6 +28,9 @@ build/tsan/%: tests/%.cpp $(HEADERS) Makefile
 	@mkdir -p build/tsan
 	$(CXX) $(CXXFLAGS) $(TSAN) $< -o $@
 
+# ipc_test starts these two programs.
+build/ipc_test: build/ipc_sender build/ipc_receiver
+
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; $$t || exit 1; done
 

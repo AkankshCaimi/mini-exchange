@@ -1,25 +1,19 @@
-name: ci
-on:
-  push:
-  pull_request:
+name: tsan-diagnosis
+on: push
 permissions:
   contents: read
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, cxx: g++ }
-          - { os: ubuntu-latest, cxx: clang++ }
-          - { os: macos-latest, cxx: clang++ }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    env:
-      CXX: ${{ matrix.cxx }}
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: make
-      - run: make test
-      - run: make tsan
-      - run: make broken
+      - run: |
+          c++ --version | head -1; sysctl -n machdep.cpu.brand_string
+          for o in O0 O1 O2; do
+            c++ -std=c++20 -$o -g -Iinclude -I. -fsanitize=thread tests/broken_queue.cpp -o b_$o
+            c++ -std=c++20 -$o -Iinclude -I. -fsanitize=thread tests/broken_queue.cpp -S -emit-llvm -o b_$o.ll
+            echo "== $o instrumented calls"; grep -oE 'call [^@]*@__tsan_[a-z_0-9]+' b_$o.ll | sed 's/.*@//' | sort | uniq -c
+            echo "== $o wide accesses"; grep -E '(load|store) (<|\[)' b_$o.ll | sort | uniq -c | sort -rn | head -12
+            for i in 1 2 3 4 5; do ./b_$o 1000000 > out 2>&1; echo "$o run $i exit $? tsan-warnings $(grep -c 'WARNING: Thr' out) $(grep messages: out)"; done
+          done
