@@ -12,10 +12,10 @@
 #include "tests/check.hpp"
 #include "tests/transfer.hpp"
 
-template <typename Queue>
+template <typename Queue, typename T = Message>
 void stress(const char* name, std::uint64_t count) {
     run(name, [&] {
-        const TransferResult result = transfer<Queue>(count);
+        const TransferResult result = transfer<Queue, T>(count);
         std::printf("  %" PRIu64 " messages: %" PRIu64 " torn, %" PRIu64
                     " out of order, %" PRIu64 " left over\n",
                     count, result.torn, result.out_of_order, result.left_over);
@@ -37,5 +37,10 @@ int main(int argc, char** argv) {
     stress<CachedQueue<Message, 1024>>("lock-free, cached positions", shorter);
     stress<BasicQueue<Message, 1024>>("lock-free, basic", shorter);
     stress<MutexQueue<Message, 1024>>("mutex", shorter);
+
+    // One-number messages, so that every ThreadSanitizer can check them.
+    stress<SpscQueue<std::uint64_t, 1024>, std::uint64_t>("numbers: final", shorter);
+    stress<CachedQueue<std::uint64_t, 1024>, std::uint64_t>("numbers: cached", shorter);
+    stress<BasicQueue<std::uint64_t, 1024>, std::uint64_t>("numbers: basic", shorter);
     return finish();
 }

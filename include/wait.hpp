@@ -38,6 +38,23 @@ void spin_until(Try attempt) {
     }
 }
 
+// The same wait, for when the other side is a separate program that may die.
+// Returns false if it has died and there is nothing left to take.
+template <typename Try, typename Alive>
+bool spin_while_alive(Try attempt, Alive other_is_alive) {
+    while (true) {
+        for (int spins = 0; spins < kSpinsBeforeYield; ++spins) {
+            if (attempt()) return true;
+            cpu_relax();
+        }
+        // Asking costs a system call, so only ask after spinning in vain. The
+        // other program may have acted between our last try and its death, so
+        // try once more before giving up.
+        if (!other_is_alive()) return attempt();
+        std::this_thread::yield();
+    }
+}
+
 template <int SpinsBeforeYield = kSpinsBeforeYield, typename Queue, typename T>
 void push(Queue& queue, const T& item) {
     if constexpr (requires { queue.push(item); }) {

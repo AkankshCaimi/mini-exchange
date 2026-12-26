@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+#include "experiments/cached_queue.hpp"
 #include "mutex_queue.hpp"
 #include "spsc_queue.hpp"
 #include "tests/transfer.hpp"
@@ -41,9 +42,9 @@ void measure(const char* name) {
         const auto start = std::chrono::steady_clock::now();
         for (std::uint64_t i = 0; i < kBatchSize; ++i, ++number) {
             Message reply{};
-            push<SpinsBeforeYield>(*there, make_message(number));
+            push<SpinsBeforeYield>(*there, make<Message>(number));
             pop<SpinsBeforeYield>(*back, reply);
-            ok = ok && reply.words == make_message(number).words;
+            ok = ok && reply.words == make<Message>(number).words;
         }
         const std::chrono::duration<double, std::nano> elapsed =
             std::chrono::steady_clock::now() - start;
@@ -67,4 +68,6 @@ int main() {
     measure<Fast, 1000>("spin-1000");
     measure<Fast, 10000>("spin-10000");
     measure<Fast, kNeverYield>("spin-only");
+    // The chosen wait, without the 128 bytes between the two positions.
+    measure<CachedQueue<Message, 1024>, kSpinsBeforeYield>("unspaced");
 }

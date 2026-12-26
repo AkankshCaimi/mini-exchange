@@ -28,17 +28,21 @@ build/tsan/%: tests/%.cpp $(HEADERS) Makefile
 	@mkdir -p build/tsan
 	$(CXX) $(CXXFLAGS) $(TSAN) $< -o $@
 
+# ipc_test starts these two programs.
+build/ipc_test: build/ipc_sender build/ipc_receiver
+
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; $$t || exit 1; done
 
 tsan: build/tsan/queue_stress_test
 	$< 1000000
 
+# If ThreadSanitizer misses this queue, a clean "make tsan" means nothing.
 broken: build/tsan/broken_queue
-	@if $< 1000000 > build/broken.log 2>&1; \
-	then echo "the broken queue was NOT caught"; exit 1; \
-	else grep -m1 -E "WARNING: ThreadSanitizer|FAIL" build/broken.log; \
-	     echo "the broken queue was caught, as it should be (build/broken.log)"; fi
+	@$< 1000000 > build/broken.log 2>&1; \
+	if grep -m1 "WARNING: ThreadSanitizer: data race" build/broken.log; \
+	then echo "the broken queue was caught, as it should be (build/broken.log)"; \
+	else echo "ThreadSanitizer did NOT catch the broken queue"; exit 1; fi
 
 bench: $(BENCHES)
 	@for b in $(BENCHES); do scripts/bench.sh $$b $(RUNS); done
