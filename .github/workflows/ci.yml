@@ -22,4 +22,7 @@ jobs:
       - run: make
       - run: make test
       - run: make tsan
+      - run: make asan
       - run: make broken
+      # Shared machines, so read these times as rough.
+      - run: scripts/bench.sh build/engine_bench 10
